@@ -995,7 +995,7 @@ a:hover { color: #cc0000; }
       popup.style.top  = (py + ph > vh ? py - ph : py) + 'px';
 
       // Reverse geocode via BigDataCloud (no API key, CORS-friendly)
-      fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage=en', (function(){ var c=new AbortController(); setTimeout(function(){c.abort();},6000); return {signal:c.signal}; })())
+      fetchWithTimeout('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage=en')
         .then(function(r){ return r.json(); })
         .then(function(d){
           var area = d.locality || d.city || d.principalSubdivisionCode || 'Unknown';
@@ -1273,12 +1273,11 @@ function utcTime(isoStr) {
   } catch(e) { return ''; }
 }
 
-// ── FETCH WITH TIMEOUT (prevents tab spinner from hanging fetches) ──
-function fetchWithTimeout(url, ms) {
-  ms = ms || 6000;
+// ── FETCH WITH TIMEOUT — stops tab spinner from hanging API calls ──
+function fetchWithTimeout(url) {
   var ctrl = new AbortController();
-  var timer = setTimeout(function(){ ctrl.abort(); }, ms);
-  return fetch(url, { signal: ctrl.signal }).finally(function(){ clearTimeout(timer); });
+  setTimeout(function(){ ctrl.abort(); }, 6000);
+  return fetch(url, { signal: ctrl.signal });
 }
 
 // ── SOLAR WIND ──
