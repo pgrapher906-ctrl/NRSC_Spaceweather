@@ -10,31 +10,11 @@
 body {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 12px;
-  background: #000;
+  background: #c8c8c8;
   color: #000000;
 }
 a { color: #0000cc; text-decoration: underline; }
 a:hover { color: #cc0000; }
-
-/* ══ SPACE CANVAS BACKGROUND ══ */
-#space-bg {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100vw; height: 100vh;
-  z-index: 0;
-  pointer-events: none;
-}
-
-/* Hide on narrow screens */
-@media (max-width: 1100px) {
-  body { background: #000510; }
-}
-
-/* Hide panels when window is too narrow */
-@media (max-width: 1100px) {
-  #side-left, #side-right { display: none; }
-  body { background: #c8c8c8; }
-}
 
 /* ══ TOP HEADER BAND ══ */
 #header {
@@ -127,8 +107,6 @@ a:hover { color: #cc0000; }
   margin: 0 auto;
   background: #ffffff;
   width: 100%;
-  position: relative;
-  z-index: 1;
 }
 
 /* ══ 3-COLUMN GRID — LAPTOP/DESKTOP ══ */
@@ -757,165 +735,6 @@ a:hover { color: #cc0000; }
 </head>
 <body>
 
-<!-- MOVING SPACE BACKGROUND -->
-<canvas id="space-bg"></canvas>
-
-<script>
-(function(){
-  const canvas = document.getElementById('space-bg');
-  const ctx    = canvas.getContext('2d');
-
-  function resize() {
-    canvas.width  = window.innerWidth;
-    canvas.height = window.innerHeight;
-  }
-  resize();
-  window.addEventListener('resize', resize);
-
-  // ── Stars ──
-  const STAR_COUNT = 320;
-  const stars = Array.from({length: STAR_COUNT}, () => ({
-    x:    Math.random() * window.innerWidth,
-    y:    Math.random() * window.innerHeight,
-    r:    Math.random() * 1.6 + 0.2,
-    speed:Math.random() * 0.25 + 0.05,
-    alpha:Math.random() * 0.7 + 0.3,
-    twinkleSpeed: Math.random() * 0.02 + 0.005,
-    twinkleDir: Math.random() > 0.5 ? 1 : -1,
-  }));
-
-  // ── Shooting stars ──
-  const shoots = [];
-  function spawnShoot() {
-    shoots.push({
-      x:     Math.random() * canvas.width,
-      y:     Math.random() * canvas.height * 0.5,
-      len:   Math.random() * 120 + 60,
-      speed: Math.random() * 8 + 5,
-      alpha: 1,
-      angle: Math.PI / 5,
-    });
-  }
-  setInterval(spawnShoot, 2800);
-
-  // ── Nebula clouds (static blobs painted once, reused) ──
-  const nebulaCanvas = document.createElement('canvas');
-  const nc = nebulaCanvas.getContext('2d');
-  function paintNebula() {
-    nebulaCanvas.width  = window.innerWidth;
-    nebulaCanvas.height = window.innerHeight;
-    const blobs = [
-      { x: 0.12, y: 0.25, r: 0.18, c: 'rgba(60,0,120,0.18)' },
-      { x: 0.85, y: 0.15, r: 0.15, c: 'rgba(0,40,120,0.15)' },
-      { x: 0.5,  y: 0.7,  r: 0.22, c: 'rgba(80,0,80,0.12)'  },
-      { x: 0.25, y: 0.8,  r: 0.14, c: 'rgba(0,60,100,0.14)' },
-      { x: 0.75, y: 0.55, r: 0.16, c: 'rgba(50,0,100,0.13)' },
-    ];
-    blobs.forEach(b => {
-      const g = nc.createRadialGradient(
-        b.x * nebulaCanvas.width, b.y * nebulaCanvas.height, 0,
-        b.x * nebulaCanvas.width, b.y * nebulaCanvas.height,
-        b.r * Math.max(nebulaCanvas.width, nebulaCanvas.height)
-      );
-      g.addColorStop(0, b.c);
-      g.addColorStop(1, 'transparent');
-      nc.fillStyle = g;
-      nc.fillRect(0, 0, nebulaCanvas.width, nebulaCanvas.height);
-    });
-  }
-  paintNebula();
-  window.addEventListener('resize', paintNebula);
-
-  // ── Mask: hide center (behind dashboard) ──
-  function drawMask() {
-    const cw = canvas.width, ch = canvas.height;
-    const dashW = Math.min(1040, cw);
-    const dashX = (cw - dashW) / 2;
-    // gradient fade on left edge of dashboard
-    const gl = ctx.createLinearGradient(dashX - 60, 0, dashX + 10, 0);
-    gl.addColorStop(0, 'rgba(0,0,0,0)');
-    gl.addColorStop(1, 'rgba(0,0,0,1)');
-    ctx.fillStyle = gl;
-    ctx.fillRect(dashX - 60, 0, 70, ch);
-    // gradient fade on right edge
-    const gr = ctx.createLinearGradient(dashX + dashW - 10, 0, dashX + dashW + 60, 0);
-    gr.addColorStop(0, 'rgba(0,0,0,1)');
-    gr.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = gr;
-    ctx.fillRect(dashX + dashW - 10, 0, 70, ch);
-    // solid black over center dashboard area
-    ctx.fillStyle = '#000';
-    ctx.fillRect(dashX + 10, 0, dashW - 20, ch);
-  }
-
-  let frame = 0;
-  function animate() {
-    frame++;
-    const cw = canvas.width, ch = canvas.height;
-
-    // Sky
-    ctx.fillStyle = '#000510';
-    ctx.fillRect(0, 0, cw, ch);
-
-    // Nebula
-    ctx.drawImage(nebulaCanvas, 0, 0);
-
-    // Stars — move downward slowly (space travel feel)
-    stars.forEach(s => {
-      s.y += s.speed;
-      if (s.y > ch) { s.y = 0; s.x = Math.random() * cw; }
-
-      // Twinkle
-      s.alpha += s.twinkleSpeed * s.twinkleDir;
-      if (s.alpha > 1)   { s.alpha = 1;   s.twinkleDir = -1; }
-      if (s.alpha < 0.15){ s.alpha = 0.15; s.twinkleDir =  1; }
-
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255,255,255,${s.alpha})`;
-      ctx.fill();
-
-      // Occasional colored star
-      if (s.r > 1.2) {
-        const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 3);
-        glow.addColorStop(0, `rgba(180,200,255,${s.alpha * 0.4})`);
-        glow.addColorStop(1, 'transparent');
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r * 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
-
-    // Shooting stars
-    for (let i = shoots.length - 1; i >= 0; i--) {
-      const sh = shoots[i];
-      const ex = sh.x + Math.cos(sh.angle) * sh.len;
-      const ey = sh.y + Math.sin(sh.angle) * sh.len;
-      const g  = ctx.createLinearGradient(sh.x, sh.y, ex, ey);
-      g.addColorStop(0, `rgba(255,255,255,${sh.alpha})`);
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.strokeStyle = g;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(sh.x, sh.y);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
-      sh.x += Math.cos(sh.angle) * sh.speed;
-      sh.y += Math.sin(sh.angle) * sh.speed;
-      sh.alpha -= 0.018;
-      if (sh.alpha <= 0) shoots.splice(i, 1);
-    }
-
-    // Mask out dashboard center
-    drawMask();
-
-    requestAnimationFrame(animate);
-  }
-  animate();
-})();
-</script>
-
 <!-- ══════════════ HOME PAGE ══════════════ -->
 <div id="page-home">
 <!-- ══════════════ NRSC HEADER ══════════════ -->
@@ -985,7 +804,7 @@ a:hover { color: #cc0000; }
     <div class="sun-wrap" id="daily-sun-wrap">
       <img id="sun-img" src="https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_HMIi.jpg"
            alt="Daily Sun NASA SDO"
-           onerror="this.onerror=null; this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg/600px-thumbnail.jpg'">
+           onerror="this.src='https://sdo.gsfc.nasa.gov/assets/img/latest/latest_256_HMIi.jpg'">
     </div>
     <div class="expand-row">
       Expand: <a href="#" id="lnk-labels" onclick="setSunMode('labels');return false;">labels</a> | <a href="#" id="lnk-nolabels" onclick="setSunMode('nolabels');return false;">no labels</a>
@@ -1176,7 +995,7 @@ a:hover { color: #cc0000; }
       popup.style.top  = (py + ph > vh ? py - ph : py) + 'px';
 
       // Reverse geocode via BigDataCloud (no API key, CORS-friendly)
-      fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage=en')
+      fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat+'&longitude='+lon+'&localityLanguage=en', (function(){ var c=new AbortController(); setTimeout(function(){c.abort();},6000); return {signal:c.signal}; })())
         .then(function(r){ return r.json(); })
         .then(function(d){
           var area = d.locality || d.city || d.principalSubdivisionCode || 'Unknown';
@@ -1454,37 +1273,18 @@ function utcTime(isoStr) {
   } catch(e) { return ''; }
 }
 
-// ── FETCH HELPER: timeout + CORS proxy fallback ──
-const PROXY = 'https://corsproxy.io/?';
-
-async function safeFetch(url, timeoutMs=8000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    // Try direct first
-    const r = await fetch(url, { signal: controller.signal });
-    clearTimeout(timer);
-    return r;
-  } catch(e) {
-    clearTimeout(timer);
-    // Fallback: CORS proxy
-    const controller2 = new AbortController();
-    const timer2 = setTimeout(() => controller2.abort(), timeoutMs);
-    try {
-      const r2 = await fetch(PROXY + encodeURIComponent(url), { signal: controller2.signal });
-      clearTimeout(timer2);
-      return r2;
-    } catch(e2) {
-      clearTimeout(timer2);
-      throw e2;
-    }
-  }
+// ── FETCH WITH TIMEOUT (prevents tab spinner from hanging fetches) ──
+function fetchWithTimeout(url, ms) {
+  ms = ms || 6000;
+  var ctrl = new AbortController();
+  var timer = setTimeout(function(){ ctrl.abort(); }, ms);
+  return fetch(url, { signal: ctrl.signal }).finally(function(){ clearTimeout(timer); });
 }
 
 // ── SOLAR WIND ──
 async function loadSolarWind() {
   try {
-    const r = await safeFetch('https://services.swpc.noaa.gov/products/solar-wind/plasma-2-hour.json');
+    const r = await fetchWithTimeout('https://services.swpc.noaa.gov/products/solar-wind/plasma-2-hour.json');
     const d = await r.json();
     const row = d[d.length-1];
     const spd = parseFloat(row[2]), den = parseFloat(row[1]);
@@ -1501,7 +1301,7 @@ async function loadSolarWind() {
 // ── IMF ──
 async function loadIMF() {
   try {
-    const r = await safeFetch('https://services.swpc.noaa.gov/products/solar-wind/mag-2-hour.json');
+    const r = await fetchWithTimeout('https://services.swpc.noaa.gov/products/solar-wind/mag-2-hour.json');
     const d = await r.json();
     const row = d[d.length-1];
     const bt = parseFloat(row[6]), bz = parseFloat(row[3]);
@@ -1520,7 +1320,7 @@ async function loadIMF() {
 // ── KP ──
 async function loadKp() {
   try {
-    const r = await safeFetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json');
+    const r = await fetchWithTimeout('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json');
     const d = await r.json();
     const latest = d[d.length-1];
     const kp = parseFloat(latest[1]);
@@ -1546,7 +1346,7 @@ async function loadKp() {
 // ── FLARES ──
 async function loadFlares() {
   try {
-    const r = await safeFetch('https://services.swpc.noaa.gov/json/goes/primary/xrays-7-day.json');
+    const r = await fetchWithTimeout('https://services.swpc.noaa.gov/json/goes/primary/xrays-7-day.json');
     const d = await r.json();
     const now = Date.now();
     let max6=0, max24=0, time6='', time24='';
@@ -1614,7 +1414,7 @@ async function loadAsteroids() {
     const today = new Date();
     const end = new Date(); end.setDate(today.getDate()+7);
     const fmt = x => x.toISOString().slice(0,10);
-    const resp = await safeFetch(`https://api.nasa.gov/neo/rest/v1/feed?start_date=${fmt(today)}&end_date=${fmt(end)}&api_key=DEMO_KEY`);
+    const resp = await fetchWithTimeout(`https://api.nasa.gov/neo/rest/v1/feed?start_date=${fmt(today)}&end_date=${fmt(end)}&api_key=DEMO_KEY`);
     const json = await resp.json();
     if (json.near_earth_objects) {
       const rows = [];
